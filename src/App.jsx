@@ -11,7 +11,7 @@ import LoginGateModal from './components/LoginGateModal';
 import ShareModal from './components/ShareModal';
 
 import { parseImageMetadata } from './services/exifService';
-import { getAccessToken, loginGoogle, logoutGoogle, getUserProfile, getStoredFolder, setStoredFolder, fetchFolderPhotos } from './services/googleDriveService';
+import { getAccessToken, loginGoogle, logoutGoogle, getUserProfile, getStoredFolder, setStoredFolder, fetchFolderPhotos, fetchCommentsFile, saveCommentsFile } from './services/googleDriveService';
 import './styles/main.css';
 
 export default function App() {
@@ -41,6 +41,15 @@ export default function App() {
   const [toastMessage, setToastMessage] = useState(null);
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
   const [isSidebarOpen, setIsSidebarOpen] = useState(window.innerWidth >= 768);
+  const [commentsData, setCommentsData] = useState(() => {
+    try {
+      const cached = localStorage.getItem('comments_data');
+      return cached ? JSON.parse(cached) : {};
+    } catch (e) {
+      return {};
+    }
+  });
+  const [commentsFileId, setCommentsFileId] = useState(null);
 
   const showToast = (msg) => {
     setToastMessage(msg);
@@ -74,6 +83,18 @@ export default function App() {
       if (drivePhotos.length > 0) {
         const firstGps = drivePhotos.find(p => p.hasGps);
         if (firstGps) setSelectedPhoto(firstGps);
+      }
+
+      // Load comments for the drive folder
+      try {
+        const commentsRes = await fetchCommentsFile(folderId);
+        if (commentsRes) {
+          setCommentsData(commentsRes.data || {});
+          setCommentsFileId(commentsRes.fileId);
+          localStorage.setItem('comments_data', JSON.stringify(commentsRes.data || {}));
+        }
+      } catch (err) {
+        console.warn("Failed to load comments from Drive:", err);
       }
     } catch (err) {
       console.error("Error syncing from Drive:", err);
@@ -222,6 +243,35 @@ export default function App() {
     setStoredFolder(folder);
   };
 
+  const handleAddComment = async (photoId, author, text, rating) => {
+    const newComment = {
+      author: author || 'Khách',
+      text: text,
+      rating: rating,
+      date: new Date().toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })
+    };
+    
+    const updatedComments = {
+      ...commentsData,
+      [photoId]: [...(commentsData[photoId] || []), newComment]
+    };
+    
+    setCommentsData(updatedComments);
+    localStorage.setItem('comments_data', JSON.stringify(updatedComments));
+    
+    // Save to Google Drive folder if logged in and not shared view
+    if (targetDriveFolder && targetDriveFolder.id !== 'root' && targetDriveFolder.id !== 'shared_view') {
+      try {
+        const newFileId = await saveCommentsFile(targetDriveFolder.id, updatedComments, commentsFileId);
+        if (newFileId) setCommentsFileId(newFileId);
+      } catch (err) {
+        console.error("Failed to sync comment to Google Drive folder:", err);
+      }
+    }
+    
+    showToast('💬 Đã thêm bình luận & đánh giá!');
+  };
+
   const geotaggedCount = photos.filter((p) => p.hasGps).length;
 
   return (
@@ -344,6 +394,9 @@ export default function App() {
           setSelectedPhoto(photo);
         }}
         onClose={() => setDetailPhoto(null)}
+        comments={commentsData[detailPhoto?.id] || []}
+        onAddComment={handleAddComment}
+        currentUser={userProfile}
       />
 
       <SettingsModal

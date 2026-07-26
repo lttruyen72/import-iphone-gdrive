@@ -1,17 +1,23 @@
 import React, { useState, useEffect } from 'react';
 import { X, MapPin, Camera, Calendar, HardDrive, ExternalLink, ChevronLeft, ChevronRight, ZoomIn, ZoomOut } from 'lucide-react';
 
-export default function PhotoDetailModal({ photo, photos = [], onSelectPhoto, onClose }) {
+export default function PhotoDetailModal({ photo, photos = [], onSelectPhoto, onClose, comments = [], onAddComment, currentUser }) {
   const [scale, setScale] = useState(1);
   const [videoLoadError, setVideoLoadError] = useState(false);
+  const [userRating, setUserRating] = useState(5);
+  const [authorName, setAuthorName] = useState('');
+  const [commentText, setCommentText] = useState('');
 
-  // Reset zoom scale when switching photos
+  // Reset zoom scale and inputs when switching photos
   useEffect(() => {
     if (photo) {
       setScale(1);
       setVideoLoadError(false);
+      setUserRating(5);
+      setCommentText('');
+      setAuthorName(currentUser ? (currentUser.name || currentUser.email || '') : '');
     }
-  }, [photo]);
+  }, [photo, currentUser]);
 
   const currentIndex = photo ? photos.findIndex((p) => p.id === photo.id) : -1;
   const totalPhotos = photos.length;
@@ -355,7 +361,7 @@ export default function PhotoDetailModal({ photo, photos = [], onSelectPhoto, on
             </div>
 
             {photo.driveLink && (
-              <div style={{ marginTop: 'auto', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '12px' }}>
+              <div style={{ borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '12px' }}>
                 <a
                   href={photo.driveLink}
                   target="_blank"
@@ -367,6 +373,116 @@ export default function PhotoDetailModal({ photo, photos = [], onSelectPhoto, on
                 </a>
               </div>
             )}
+
+            {/* Ratings & Comments */}
+            <div style={{ marginTop: '16px', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div style={{ fontWeight: 700, fontSize: '0.9rem', color: '#fff', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span>💬 Đánh giá & Bình luận</span>
+                {comments.length > 0 && (
+                  <span style={{ fontSize: '0.75rem', color: '#f59e0b', fontWeight: 'bold' }}>
+                    ★ {(comments.reduce((acc, c) => acc + c.rating, 0) / comments.length).toFixed(1)} ({comments.length})
+                  </span>
+                )}
+              </div>
+
+              {/* Form submit review */}
+              <form 
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!commentText.trim()) return;
+                  const finalAuthor = currentUser 
+                    ? (currentUser.name || currentUser.email)
+                    : (authorName.trim() || 'Khách');
+                  if (onAddComment) {
+                    onAddComment(photo.id, finalAuthor, commentText.trim(), userRating);
+                  }
+                  setCommentText('');
+                  setUserRating(5);
+                }} 
+                style={{ display: 'flex', flexDirection: 'column', gap: '8px', background: 'rgba(255,255,255,0.02)', padding: '10px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.04)' }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>Đánh giá:</span>
+                  <div style={{ display: 'flex', gap: '4px' }}>
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button
+                        key={star}
+                        type="button"
+                        onClick={() => setUserRating(star)}
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          cursor: 'pointer',
+                          padding: 0,
+                          fontSize: '1.1rem',
+                          color: star <= userRating ? '#f59e0b' : '#4b5563',
+                          transition: 'color 0.15s ease'
+                        }}
+                      >
+                        ★
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {currentUser ? (
+                  <div style={{ fontSize: '0.76rem', color: 'var(--accent-emerald)', padding: '4px 0', fontWeight: 600 }}>
+                    👤 Bình luận làm: {currentUser.name || currentUser.email}
+                  </div>
+                ) : (
+                  <input
+                    type="text"
+                    placeholder="Tên của bạn (Tùy chọn)"
+                    className="form-input"
+                    style={{ fontSize: '0.78rem', padding: '6px 8px', width: '100%', background: 'rgba(15,23,42,0.4)', border: '1px solid var(--glass-border)' }}
+                    value={authorName}
+                    onChange={(e) => setAuthorName(e.target.value)}
+                  />
+                )}
+
+                <textarea
+                  placeholder="Viết nhận xét của bạn..."
+                  className="form-input"
+                  style={{ fontSize: '0.78rem', padding: '6px 8px', width: '100%', minHeight: '50px', resize: 'vertical', background: 'rgba(15,23,42,0.4)', border: '1px solid var(--glass-border)' }}
+                  rows={2}
+                  required
+                  value={commentText}
+                  onChange={(e) => setCommentText(e.target.value)}
+                />
+
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  style={{ fontSize: '0.75rem', padding: '6px 12px', alignSelf: 'flex-end', display: 'flex', gap: '4px' }}
+                >
+                  Gửi đánh giá
+                </button>
+              </form>
+
+              {/* Comments List */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '4px', maxH: '200px', overflowY: 'auto', paddingRight: '2px' }}>
+                {comments.length === 0 ? (
+                  <div style={{ fontSize: '0.74rem', color: 'var(--text-dim)', textAlign: 'center', padding: '12px 0' }}>
+                    Chưa có đánh giá nào cho hình này.
+                  </div>
+                ) : (
+                  [...comments].reverse().map((c, idx) => (
+                    <div key={idx} style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.04)', borderRadius: '6px', padding: '8px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span style={{ fontWeight: 'bold', fontSize: '0.76rem', color: 'var(--primary)' }}>{c.author}</span>
+                        <div style={{ display: 'flex' }}>
+                          {Array.from({ length: 5 }, (_, i) => (
+                            <span key={i} style={{ color: i < c.rating ? '#f59e0b' : '#4b5563', fontSize: '0.7rem' }}>★</span>
+                          ))}
+                        </div>
+                      </div>
+                      <p style={{ fontSize: '0.76rem', color: '#cbd5e1', margin: 0, whiteSpace: 'pre-wrap', lineHeight: 1.3 }}>{c.text}</p>
+                      <span style={{ fontSize: '0.62rem', color: 'var(--text-dim)', alignSelf: 'flex-end' }}>{c.date}</span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
           </div>
 
         </div>

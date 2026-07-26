@@ -447,3 +447,64 @@ export async function shareFolderWithPermission(folderId, type, role, emailAddre
   return await response.json();
 }
 
+export async function fetchCommentsFile(folderId) {
+  if (!accessToken || accessToken.startsWith('demo_token')) return null;
+  try {
+    const q = `'${folderId}' in parents and name = 'comments_ratings.json' and trashed = false`;
+    const response = await fetch(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id)`, {
+      headers: { Authorization: `Bearer ${accessToken}` }
+    });
+    const data = await response.json();
+    if (data.files && data.files.length > 0) {
+      const fileId = data.files[0].id;
+      const contentResponse = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
+        headers: { Authorization: `Bearer ${accessToken}` }
+      });
+      return { fileId, data: await contentResponse.json() };
+    }
+  } catch (e) {
+    console.error("Failed to fetch comments file:", e);
+  }
+  return null;
+}
+
+export async function saveCommentsFile(folderId, commentsData, existingFileId = null) {
+  if (!accessToken || accessToken.startsWith('demo_token')) return null;
+  try {
+    const fileContent = JSON.stringify(commentsData);
+    const blob = new Blob([fileContent], { type: 'application/json' });
+    
+    if (existingFileId) {
+      await fetch(`https://www.googleapis.com/upload/drive/v3/files/${existingFileId}?uploadType=media`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: blob
+      });
+      return existingFileId;
+    } else {
+      const metadata = {
+        name: 'comments_ratings.json',
+        parents: [folderId]
+      };
+      
+      const form = new FormData();
+      form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
+      form.append('file', blob);
+      
+      const response = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}` },
+        body: form
+      });
+      const data = await response.json();
+      return data.id;
+    }
+  } catch (e) {
+    console.error("Failed to save comments file:", e);
+  }
+  return null;
+}
+

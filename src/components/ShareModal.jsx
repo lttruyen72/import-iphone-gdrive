@@ -68,17 +68,24 @@ export default function ShareModal({ isOpen, onClose, folder, photos, showToast 
   const getNoLoginShareUrl = () => {
     // Limit to first 40 photos to prevent URL length limits in browsers
     const listToPack = photos.slice(0, 40);
-    const minimal = listToPack.map(p => ({
-      i: p.id,
-      n: p.name,
-      la: p.latitude,
-      lo: p.longitude,
-      d: p.dateTimeOriginal,
-      mk: p.make,
-      md: p.model,
-      pr: p.previewUrl,
-      v: p.isVideo ? 1 : 0
-    }));
+    const minimal = listToPack.map(p => {
+      const isDrivePhoto = p.id && !p.id.toString().startsWith('photo_');
+      const publicUrl = isDrivePhoto
+        ? `https://drive.google.com/thumbnail?sz=w800&id=${p.id}`
+        : p.previewUrl;
+
+      return {
+        i: p.id,
+        n: p.name,
+        la: p.latitude,
+        lo: p.longitude,
+        d: p.dateTimeOriginal,
+        mk: p.make,
+        md: p.model,
+        pr: publicUrl,
+        v: p.isVideo ? 1 : 0
+      };
+    });
     
     const json = JSON.stringify(minimal);
     // Safe Unicode Base64 encoding
@@ -90,11 +97,17 @@ export default function ShareModal({ isOpen, onClose, folder, photos, showToast 
   };
 
   const handleCopyNoLoginLink = () => {
+    const hasLocalPhotos = photos.some(p => p.id && p.id.toString().startsWith('photo_'));
+    if (hasLocalPhotos) {
+      alert("⚠️ Phát hiện ảnh chưa được tải lên Google Drive!\n\nBạn cần nhấn nút 'Đưa Lên Google Drive' ở bảng điều khiển trước khi tạo liên kết chia sẻ, vì ảnh lưu tạm trên máy của bạn (blob:) người khác sẽ không xem được.");
+      return;
+    }
+
     try {
       const url = getNoLoginShareUrl();
       navigator.clipboard.writeText(url);
       if (showToast) showToast('🚀 Đã sao chép liên kết xem nhanh không cần đăng nhập!');
-      alert(`Đã tạo liên kết xem nhanh thành công!\nLink chứa sẵn dữ liệu của ${Math.min(photos.length, 40)} ảnh.\nNgười nhận có thể click mở xem ngay mà không cần tài khoản Google.`);
+      alert(`Đã tạo liên kết xem nhanh thành công!\n\nĐể người nhận xem được ảnh, bạn cần chắc chắn đã nhấp nút "Mở công khai thư mục cho bất kỳ ai" bên dưới để cấp quyền đọc ảnh trên Drive.`);
     } catch (e) {
       console.error(e);
       alert('Không thể tạo liên kết. Số lượng ảnh quá lớn hoặc dữ liệu không hợp lệ.');
