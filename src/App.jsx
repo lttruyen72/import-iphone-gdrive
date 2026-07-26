@@ -33,18 +33,31 @@ export default function App() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isLoginGateOpen, setIsLoginGateOpen] = useState(false);
 
-  // Google Drive state
   const [isLoggedIn, setIsLoggedIn] = useState(!!getAccessToken());
   const [userProfile, setUserProfile] = useState(getUserProfile());
   const [targetDriveFolder, setTargetDriveFolder] = useState(getStoredFolder());
   const [isSyncing, setIsSyncing] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(window.innerWidth >= 768);
 
   const showToast = (msg) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 4000);
   };
+
+  useEffect(() => {
+    const handleResize = () => {
+      const mobile = window.innerWidth < 768;
+      setIsMobile(mobile);
+      if (!mobile) {
+        setIsSidebarOpen(true);
+      }
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   const handleSyncFromDrive = async (folderId = targetDriveFolder?.id) => {
     if (!folderId || folderId === 'root') return;
@@ -232,23 +245,30 @@ export default function App() {
       {/* Main Content Area */}
       <div className="main-content">
         {/* Left Sidebar Importer */}
-        <PhotoImporter
-          photos={photos}
-          onAddFiles={handleAddFiles}
-          onClearPhotos={handleClearPhotos}
-          onSelectPhoto={(photo) => {
-            setSelectedPhoto(photo);
-            if (!photo.hasGps && activeTab === 'map') setActiveTab('split');
-          }}
-          selectedPhotoId={selectedPhoto ? selectedPhoto.id : null}
-          selectedDriveFolder={targetDriveFolder}
-          onOpenFolderModal={() => setIsDriveFolderOpen(true)}
-          isLoggedIn={isLoggedIn}
-          onSyncFromDrive={() => handleSyncFromDrive()}
-          isSyncing={isSyncing}
-          onOpenDetail={(photo) => setDetailPhoto(photo)}
-          onOpenShareModal={() => setIsShareModalOpen(true)}
-        />
+        {(!isMobile || isSidebarOpen) && (
+          <>
+            {isMobile && <div className="sidebar-backdrop" onClick={() => setIsSidebarOpen(false)} />}
+            <PhotoImporter
+              photos={photos}
+              onAddFiles={handleAddFiles}
+              onClearPhotos={handleClearPhotos}
+              onSelectPhoto={(photo) => {
+                setSelectedPhoto(photo);
+                if (!photo.hasGps && activeTab === 'map') setActiveTab('split');
+                if (isMobile) setIsSidebarOpen(false); // Auto close sidebar drawer on selection
+              }}
+              selectedPhotoId={selectedPhoto ? selectedPhoto.id : null}
+              selectedDriveFolder={targetDriveFolder}
+              onOpenFolderModal={() => setIsDriveFolderOpen(true)}
+              isLoggedIn={isLoggedIn}
+              onSyncFromDrive={() => handleSyncFromDrive()}
+              isSyncing={isSyncing}
+              onOpenDetail={(photo) => setDetailPhoto(photo)}
+              onOpenShareModal={() => setIsShareModalOpen(true)}
+              className={isMobile ? 'open' : ''}
+            />
+          </>
+        )}
 
         {/* View switching area */}
         {activeTab === 'split' && (
@@ -361,6 +381,34 @@ export default function App() {
         }}>
           {toastMessage}
         </div>
+      )}
+
+      {/* Floating mobile toggle sidebar button */}
+      {isMobile && (
+        <button
+          onClick={() => setIsSidebarOpen(prev => !prev)}
+          style={{
+            position: 'fixed',
+            bottom: '24px',
+            left: '24px',
+            zIndex: 1001,
+            background: 'linear-gradient(135deg, var(--primary), var(--accent-purple))',
+            color: 'white',
+            border: 'none',
+            borderRadius: '50%',
+            width: '50px',
+            height: '50px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            boxShadow: '0 4px 15px rgba(59, 130, 246, 0.4)',
+            cursor: 'pointer',
+            fontSize: '1.2rem'
+          }}
+          title="Bảng điều khiển"
+        >
+          {isSidebarOpen ? '✖️' : '📁'}
+        </button>
       )}
     </div>
   );

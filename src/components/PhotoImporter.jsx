@@ -13,7 +13,8 @@ export default function PhotoImporter({
   onSyncFromDrive,
   isSyncing,
   onOpenDetail,
-  onOpenShareModal
+  onOpenShareModal,
+  className
 }) {
   const folderInputRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -38,7 +39,7 @@ export default function PhotoImporter({
   const geotaggedCount = photos.filter((p) => p.hasGps).length;
 
   return (
-    <aside className="sidebar">
+    <aside className={`sidebar ${className || ''}`}>
       <div className="sidebar-header">
         <div className="sidebar-title">
           <span>Import Ảnh Từ iPhone</span>

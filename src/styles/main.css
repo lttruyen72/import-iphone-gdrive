@@ -623,3 +623,136 @@ body {
   text-align: center;
   color: var(--text-muted);
 }
+
+/* Media Queries for Mobile Responsiveness */
+@media (max-width: 768px) {
+  /* Navbar adjustments */
+  .navbar {
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px 16px;
+    height: auto;
+    align-items: stretch;
+  }
+  .brand {
+    justify-content: center;
+    text-align: center;
+  }
+  .brand-title {
+    font-size: 1.05rem;
+  }
+  .brand-subtitle {
+    font-size: 0.65rem;
+  }
+  .view-tabs {
+    width: 100%;
+    justify-content: space-between;
+    gap: 4px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+  .tab-btn {
+    flex: 1;
+    justify-content: center;
+    font-size: 0.7rem;
+    padding: 8px 4px;
+    white-space: nowrap;
+  }
+  .nav-controls {
+    width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .nav-controls button {
+    flex: 1;
+    min-width: 100px;
+    justify-content: center;
+  }
+  
+  /* Main layout */
+  .main-content {
+    flex-direction: column;
+    position: relative;
+    height: calc(100vh - 160px);
+  }
+  
+  /* Sidebar slide-out drawer on mobile */
+  .sidebar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 320px;
+    max-width: 85%;
+    height: 100%;
+    z-index: 1000;
+    transform: translateX(-100%);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 10px 0 25px rgba(0,0,0,0.5);
+    background: rgba(15, 23, 42, 0.98);
+    backdrop-filter: blur(20px);
+    border-right: 1px solid var(--glass-border);
+  }
+  .sidebar.open {
+    transform: translateX(0);
+  }
+  
+  /* Mobile Backdrop for sidebar drawer */
+  .sidebar-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(4px);
+    z-index: 999;
+  }
+  
+  /* Gallery adjustments */
+  .gallery-grid {
+    padding: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 10px;
+    max-height: 100%;
+    overflow-y: auto;
+  }
+  .gallery-card {
+    font-size: 0.8rem;
+  }
+  .gallery-img-wrapper {
+    height: 100px;
+  }
+  
+  /* Photo Detail Modal on Mobile */
+  .modal-content {
+    width: 95% !important;
+    padding: 16px !important;
+    max-height: 90vh !important;
+    overflow-y: auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 16px !important;
+  }
+  /* If modal is grid (desktop default layout), stack items vertically */
+  .modal-content[style*="display: grid"],
+  .modal-content {
+    grid-template-columns: 1fr !important;
+  }
+  
+  /* Video/Image container override */
+  .modal-content > div:first-child {
+    height: 320px !important;
+    width: 100% !important;
+  }
+  
+  /* Sidebar detail metadata panel */
+  .modal-content > div:last-child {
+    border-left: none !important;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    padding-left: 0 !important;
+    padding-top: 16px !important;
+    margin-top: 0 !important;
+    width: 100% !important;
+    max-height: none !important;
+    overflow-y: visible !important;
+  }
+}
