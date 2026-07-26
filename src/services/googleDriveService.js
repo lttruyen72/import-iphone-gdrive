@@ -417,3 +417,30 @@ export async function fetchFolderPhotos(folderId = 'root') {
   }
 }
 
+export async function shareFolderWithPermission(folderId, type, role, emailAddress = null) {
+  if (!accessToken || accessToken.startsWith('demo_token')) {
+    return { id: 'mock_permission_id' };
+  }
+  const body = {
+    role: role, // 'reader', 'commenter', 'writer'
+    type: type, // 'user', 'group', 'domain', 'anyone'
+  };
+  if (emailAddress) {
+    body.emailAddress = emailAddress;
+  }
+  
+  const response = await fetch(`https://www.googleapis.com/drive/v3/files/${folderId}/permissions`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(body)
+  });
+  if (!response.ok) {
+    const errorData = await response.json();
+    throw new Error(errorData.error?.message || 'Failed to update folder permissions');
+  }
+  return await response.json();
+}
+

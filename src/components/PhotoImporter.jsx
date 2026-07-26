@@ -12,7 +12,8 @@ export default function PhotoImporter({
   isLoggedIn,
   onSyncFromDrive,
   isSyncing,
-  onOpenDetail
+  onOpenDetail,
+  onOpenShareModal
 }) {
   const folderInputRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -89,11 +90,7 @@ export default function PhotoImporter({
               <button
                 className="btn btn-secondary"
                 style={{ width: '100%', padding: '6px', fontSize: '0.78rem', justifyContent: 'center', display: 'flex', gap: '6px', marginTop: '4px' }}
-                onClick={() => {
-                  const shareUrl = `${window.location.origin}${window.location.pathname}?folderId=${selectedDriveFolder.id}&folderName=${encodeURIComponent(selectedDriveFolder.name)}`;
-                  navigator.clipboard.writeText(shareUrl);
-                  alert(`Đã sao chép liên kết chia sẻ bộ sưu tập "${selectedDriveFolder.name}" vào Clipboard!\nBạn có thể gửi liên kết này cho người khác cùng xem.`);
-                }}
+                onClick={onOpenShareModal}
               >
                 <span>🔗</span> Chia sẻ bộ sưu tập này
               </button>

@@ -8,6 +8,7 @@ import UploadModal from './components/UploadModal';
 import PhotoDetailModal from './components/PhotoDetailModal';
 import SettingsModal from './components/SettingsModal';
 import LoginGateModal from './components/LoginGateModal';
+import ShareModal from './components/ShareModal';
 
 import { parseImageMetadata } from './services/exifService';
 import { getAccessToken, loginGoogle, logoutGoogle, getUserProfile, getStoredFolder, setStoredFolder, fetchFolderPhotos } from './services/googleDriveService';
@@ -37,6 +38,7 @@ export default function App() {
   const [userProfile, setUserProfile] = useState(getUserProfile());
   const [targetDriveFolder, setTargetDriveFolder] = useState(getStoredFolder());
   const [isSyncing, setIsSyncing] = useState(false);
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
 
   const showToast = (msg) => {
@@ -67,11 +69,50 @@ export default function App() {
     }
   };
 
-  // Handle shared collection links (?folderId=...&folderName=...)
+  // Handle shared collection links (?folderId=...&folderName=... OR ?shareData=...)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const sharedFolderId = params.get('folderId');
     const sharedFolderName = params.get('folderName');
+    const shareData = params.get('shareData');
+
+    if (shareData) {
+      try {
+        const decoded = decodeURIComponent(atob(shareData).split('').map((c) => {
+          return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+        }).join(''));
+        const minimal = JSON.parse(decoded);
+        const unpackedPhotos = minimal.map(p => ({
+          id: p.i,
+          name: p.n,
+          hasGps: p.la !== null && p.lo !== null,
+          latitude: p.la,
+          longitude: p.lo,
+          dateTimeOriginal: p.d,
+          make: p.mk,
+          model: p.md,
+          previewUrl: p.pr,
+          sizeFormatted: 'Chia sẻ không đăng nhập'
+        }));
+
+        setPhotos(unpackedPhotos);
+        if (unpackedPhotos.length > 0) {
+          const firstGps = unpackedPhotos.find(p => p.hasGps);
+          if (firstGps) setSelectedPhoto(firstGps);
+        }
+
+        // Disable folder target to indicate it's a shared quick view
+        setTargetDriveFolder({ id: 'shared_view', name: '👁️ Bộ sưu tập xem nhanh (Không đăng nhập)' });
+        showToast(`⚡ Đã tải ${unpackedPhotos.length} ảnh chia sẻ không cần đăng nhập!`);
+
+        // Clean query parameters from address bar
+        const newUrl = window.location.protocol + "//" + window.location.host + window.location.pathname;
+        window.history.pushState({ path: newUrl }, '', newUrl);
+        return;
+      } catch (e) {
+        console.error("Failed to unpack shareData:", e);
+      }
+    }
 
     if (sharedFolderId && sharedFolderName) {
       const decodedName = decodeURIComponent(sharedFolderName);
@@ -205,6 +246,7 @@ export default function App() {
           onSyncFromDrive={() => handleSyncFromDrive()}
           isSyncing={isSyncing}
           onOpenDetail={(photo) => setDetailPhoto(photo)}
+          onOpenShareModal={() => setIsShareModalOpen(true)}
         />
 
         {/* View switching area */}
@@ -286,6 +328,14 @@ export default function App() {
       <SettingsModal
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
+      />
+
+      <ShareModal
+        isOpen={isShareModalOpen}
+        onClose={() => setIsShareModalOpen(false)}
+        folder={targetDriveFolder}
+        photos={photos}
+        showToast={showToast}
       />
 
       {toastMessage && (
