@@ -190,21 +190,38 @@ export default function PhotoImporter({
                 cursor: 'pointer'
               }}
             >
-              <img
-                src={photo.previewUrl || photo.fallbackSvg}
-                alt={photo.name}
-                className="photo-thumb-mini"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onSelectPhoto(photo);
-                  if (onOpenDetail) onOpenDetail(photo);
-                }}
-                style={{ cursor: 'zoom-in' }}
-                onError={(e) => {
-                  e.target.onerror = null;
-                  if (photo.fallbackSvg) e.target.src = photo.fallbackSvg;
-                }}
-              />
+              <div style={{ position: 'relative', width: '44px', height: '44px', borderRadius: '6px', overflow: 'hidden' }}>
+                <img
+                  src={photo.previewUrl || photo.fallbackSvg}
+                  alt={photo.name}
+                  className="photo-thumb-mini"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onSelectPhoto(photo);
+                    if (onOpenDetail) onOpenDetail(photo);
+                  }}
+                  style={{ cursor: 'zoom-in', width: '100%', height: '100%', borderRadius: 0 }}
+                  onError={(e) => {
+                    e.target.onerror = null;
+                    if (photo.fallbackSvg) e.target.src = photo.fallbackSvg;
+                  }}
+                />
+                {photo.isVideo && (
+                  <div style={{
+                    position: 'absolute',
+                    bottom: 2,
+                    right: 2,
+                    background: 'rgba(15, 23, 42, 0.85)',
+                    color: 'white',
+                    fontSize: '8px',
+                    borderRadius: '3px',
+                    padding: '1px 3px',
+                    lineHeight: 1,
+                    pointerEvents: 'none',
+                    border: '1px solid rgba(255,255,255,0.15)'
+                  }}>▶</div>
+                )}
+              </div>
               <div className="photo-info-mini">
                 <div className="photo-name-mini">{photo.name}</div>
                 <div className="photo-meta-mini">

@@ -1,0 +1,23 @@
+Nguyên nhân bạn không thấy ảnh trên Drive thực tế và khi F5 bị biến mất:
+Bạn đang đăng nhập bằng Chế độ Mô phỏng (Demo Mode) của ứng dụng.
+
+Khi dùng mã mặc định của ứng dụng (YOUR_GOOGLE_CLIENT_ID...), hệ thống sẽ tự động kích hoạt chế độ Demo để bạn có thể xem trước giao diện và trải nghiệm các bước chọn thư mục, chạy thanh tiến trình tải ảnh mà không cần cấu hình khóa API thực tế.
+Vì là giả lập, hình ảnh không thực sự được đẩy lên máy chủ Google Drive của bạn, nên khi bấm F5 (Reload), các ảnh này sẽ biến mất do RAM trình duyệt bị làm trống.
+Cách cấu hình để ứng dụng kết nối và tải ảnh lên Google Drive THẬT của bạn:
+Để ứng dụng hoạt động thực tế với tài khoản Google Drive của bạn, vui lòng làm theo hướng dẫn sau:
+
+Bước 1: Tạo Google OAuth Client ID
+Truy cập Google Cloud Console.
+Tạo một Project mới.
+Truy cập APIs & Services ➔ Library ➔ Tìm kiếm và kích hoạt Google Drive API.
+Truy cập APIs & Services ➔ Credentials ➔ Chọn Create Credentials ➔ OAuth client ID.
+Chọn Application type là Web application.
+Tại mục Authorized JavaScript origins, thêm địa chỉ chạy local của bạn: http://localhost:3000
+Bấm Create và copy đoạn mã Client ID được cấp (có dạng xxxxxx.apps.googleusercontent.com).
+Bước 2: Cấu hình vào ứng dụng
+Trên giao diện Web App, nhấp vào biểu tượng bánh răng ⚙️ (Cài đặt) ở thanh trên cùng (cạnh nút Đưa lên Google Drive).
+Dán đoạn Client ID của bạn vào ô nhập ➔ Bấm Lưu cấu hình.
+Bước 3: Đăng nhập tài khoản thật
+Nhấp nút Đăng xuất ➡️ (Logout) để thoát tài khoản Demo.
+Nhấp Đăng nhập Google để tiến hành đăng nhập bằng tài khoản Gmail thật của bạn thông qua cửa sổ xác thực an toàn của Google.
+Tạo/Chọn thư mục trên Google Drive của bạn và bấm Đưa lên Google Drive.

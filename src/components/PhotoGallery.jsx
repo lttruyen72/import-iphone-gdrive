@@ -34,23 +34,50 @@ export default function PhotoGallery({
             onSelectPhoto(photo);
             if (onOpenDetail) onOpenDetail(photo);
           }}>
-            <img
-              src={photo.previewUrl || photo.fallbackSvg}
-              alt={photo.name}
-              className="gallery-img"
-              onError={(e) => {
-                e.target.onerror = null;
-                if (photo.fallbackSvg) e.target.src = photo.fallbackSvg;
-              }}
-            />
+            {photo.isVideo && photo.previewUrl.startsWith('blob:') ? (
+              <video
+                src={photo.previewUrl}
+                className="gallery-img"
+                muted
+                loop
+                playsInline
+                onMouseEnter={(e) => e.target.play()}
+                onMouseLeave={(e) => e.target.pause()}
+                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+              />
+            ) : (
+              <div style={{ position: 'relative', width: '100%', height: '100%', display: 'flex' }}>
+                <img
+                  src={photo.previewUrl || photo.fallbackSvg}
+                  alt={photo.name}
+                  className="gallery-img"
+                  onError={(e) => {
+                    e.target.onerror = null;
+                    if (photo.fallbackSvg) e.target.src = photo.fallbackSvg;
+                  }}
+                />
+                {photo.isVideo && (
+                  <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.2)' }}>
+                    <div style={{ background: 'rgba(15,23,42,0.8)', width: '32px', height: '32px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: '12px', border: '1px solid rgba(255,255,255,0.2)' }}>▶</div>
+                  </div>
+                )}
+              </div>
+            )}
             <div
               style={{
                 position: 'absolute',
                 top: 8,
                 right: 8,
-                zIndex: 2
+                zIndex: 2,
+                display: 'flex',
+                gap: '4px'
               }}
             >
+              {photo.isVideo && (
+                <span className="badge badge-nogps" style={{ background: 'rgba(59,130,246,0.3)', color: '#93c5fd', borderColor: 'rgba(59,130,246,0.4)' }}>
+                  VIDEO
+                </span>
+              )}
               {photo.hasGps ? (
                 <span className="badge badge-gps">
                   <MapPin size={10} /> GPS

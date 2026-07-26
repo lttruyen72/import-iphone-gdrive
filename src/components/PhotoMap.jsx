@@ -89,6 +89,7 @@ export default function PhotoMap({ photos, selectedPhoto, onSelectPhoto, onOpenD
             display: flex;
             align-items: center;
             justify-content: center;
+            position: relative;
           ">
             <img 
               src="${photo.previewUrl}" 
@@ -96,6 +97,21 @@ export default function PhotoMap({ photos, selectedPhoto, onSelectPhoto, onOpenD
               style="width: 100%; height: 100%; object-fit: cover; display: block;" 
               alt=""
             />
+            ${photo.isVideo ? `
+              <div style="
+                position: absolute;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: white;
+                font-size: 8px;
+                background: rgba(15, 23, 42, 0.75);
+                border-radius: 50%;
+                width: 15px;
+                height: 15px;
+                border: 1px solid rgba(255,255,255,0.2);
+              ">▶</div>
+            ` : ''}
           </div>
         `,
         iconSize: isSelected ? [46, 46] : [38, 38],
@@ -104,10 +120,29 @@ export default function PhotoMap({ photos, selectedPhoto, onSelectPhoto, onOpenD
 
       const marker = L.marker([lat, lng], { icon: customIcon });
 
+      const isLocalVideo = photo.isVideo && photo.previewUrl.startsWith('blob:');
+      const popupMedia = isLocalVideo
+        ? `
+          <div style="position: relative; height: 140px; background: #000; overflow: hidden;">
+            <video src="${photo.previewUrl}" muted autoplay loop playsinline style="width: 100%; height: 140px; object-fit: cover; display: block;"></video>
+            <div style="position: absolute; bottom: 8px; right: 8px; background: rgba(15,23,42,0.8); color: #fff; padding: 2px 6px; border-radius: 4px; font-size: 0.65rem; font-weight: bold; border: 1px solid rgba(255,255,255,0.1)">VIDEO</div>
+          </div>
+        `
+        : `
+          <div style="position: relative; height: 140px; background: #000; overflow: hidden;">
+            <img src="${photo.previewUrl}" class="map-popup-img" alt="${photo.name}" onerror="this.onerror=null; this.src='${fallbackUrl}';" style="width: 100%; height: 140px; object-fit: cover; display: block;" />
+            ${photo.isVideo ? `
+              <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.25);">
+                <div style="background: rgba(15,23,42,0.85); width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 14px; border: 1px solid rgba(255,255,255,0.3)">▶</div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+
       // Popup Content
       const popupHtml = `
         <div class="map-popup-card">
-          <img src="${photo.previewUrl}" class="map-popup-img" alt="${photo.name}" onerror="this.onerror=null; this.src='${fallbackUrl}';" />
+          ${popupMedia}
           <div class="map-popup-body">
             <div class="map-popup-title">${photo.name}</div>
             <div class="map-popup-sub">📅 ${displayDate}</div>

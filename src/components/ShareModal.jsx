@@ -76,7 +76,8 @@ export default function ShareModal({ isOpen, onClose, folder, photos, showToast 
       d: p.dateTimeOriginal,
       mk: p.make,
       md: p.model,
-      pr: p.previewUrl
+      pr: p.previewUrl,
+      v: p.isVideo ? 1 : 0
     }));
     
     const json = JSON.stringify(minimal);

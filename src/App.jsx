@@ -92,6 +92,7 @@ export default function App() {
           make: p.mk,
           model: p.md,
           previewUrl: p.pr,
+          isVideo: p.v === 1,
           sizeFormatted: 'Chia sẻ không đăng nhập'
         }));
 
@@ -150,7 +151,7 @@ export default function App() {
   }, [isLoggedIn]);
 
   const handleAddFiles = async (files) => {
-    const validImageFiles = files.filter(f => f.type.startsWith('image/') || /\.(heic|heif|jpg|jpeg|png)$/i.test(f.name));
+    const validImageFiles = files.filter(f => f.type.startsWith('image/') || f.type.startsWith('video/') || /\.(heic|heif|jpg|jpeg|png|mp4|mov|m4v|quicktime)$/i.test(f.name));
     
     if (validImageFiles.length === 0) return;
 

@@ -227,6 +227,30 @@ async function decodeHeicWithLibheif(arrayBuffer) {
   }
 }
 
+function extractVideoGps(uint8Array) {
+  const len = uint8Array.length;
+  // Look for "©xyz" (0xa9 0x78 0x79 0x7a) or "xyz " (0x78 0x79 0x7a 0x20)
+  for (let i = 0; i < len - 40; i++) {
+    if (
+      (uint8Array[i] === 0xa9 && uint8Array[i + 1] === 0x78 && uint8Array[i + 2] === 0x79 && uint8Array[i + 3] === 0x7a) ||
+      (uint8Array[i] === 0x78 && uint8Array[i + 1] === 0x79 && uint8Array[i + 2] === 0x7a && uint8Array[i + 3] === 0x20)
+    ) {
+      const chunk = uint8Array.subarray(i + 8, i + 40);
+      const text = new TextDecoder('utf-8').decode(chunk);
+      // Regex matches ISO 6709 coordinates like +10.7769+106.7009/
+      const match = text.match(/([+-]\d+\.\d+)([+-]\d+\.\d+)/);
+      if (match) {
+        const lat = parseFloat(match[1]);
+        const lng = parseFloat(match[2]);
+        if (!isNaN(lat) && !isNaN(lng)) {
+          return { latitude: lat, longitude: lng };
+        }
+      }
+    }
+  }
+  return null;
+}
+
 /**
  * Extracts EXIF metadata & GPS location from a photo file
  */
@@ -248,8 +272,44 @@ export async function parseImageMetadata(file) {
     make: 'Apple',
     model: 'iPhone',
     iso: null,
-    focalLength: null
+    focalLength: null,
+    isVideo: false
   };
+
+  const isVideo = file.type.startsWith('video/') || /\.(mp4|mov|m4v|quicktime)$/i.test(file.name);
+  photoData.isVideo = isVideo;
+
+  if (isVideo) {
+    try {
+      // Only scan first 15MB for performance
+      const sliceSize = Math.min(file.size, 15 * 1024 * 1024);
+      const blobSlice = file.slice(0, sliceSize);
+      const arrayBuffer = await blobSlice.arrayBuffer();
+      const uint8Array = new Uint8Array(arrayBuffer);
+      
+      const gps = extractVideoGps(uint8Array);
+      if (gps) {
+        photoData.latitude = gps.latitude;
+        photoData.longitude = gps.longitude;
+        photoData.hasGps = true;
+      }
+      if (file.name.toLowerCase().endsWith('.mov') || file.type === 'video/quicktime') {
+        const fileBuffer = await file.arrayBuffer();
+        const mp4Blob = new Blob([fileBuffer], { type: 'video/mp4' });
+        photoData.previewUrl = URL.createObjectURL(mp4Blob);
+      } else {
+        photoData.previewUrl = URL.createObjectURL(file);
+      }
+      photoData.make = 'Apple';
+      photoData.model = 'iPhone Video';
+      photoData.dateTimeOriginal = photoData.lastModified;
+      return photoData;
+    } catch (e) {
+      console.warn("Failed parsing video metadata:", e);
+      photoData.previewUrl = URL.createObjectURL(file);
+      return photoData;
+    }
+  }
 
   const isHeic = /\.heic$|\.heif$/i.test(file.name) || (file.type && (file.type.includes('heic') || file.type.includes('heif')));
 

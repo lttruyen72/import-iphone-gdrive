@@ -393,6 +393,8 @@ export async function fetchFolderPhotos(folderId = 'root') {
         }
       }
 
+      const isVideo = file.mimeType && file.mimeType.startsWith('video/');
+
       return {
         id: file.id,
         name: file.name,
@@ -403,10 +405,11 @@ export async function fetchFolderPhotos(folderId = 'root') {
         altitude: loc.altitude || null,
         dateTimeOriginal: formatDriveDate(meta.time),
         make: meta.cameraMake || 'Apple',
-        model: meta.cameraModel || 'iPhone',
+        model: meta.cameraModel || (isVideo ? 'iPhone Video' : 'iPhone'),
         previewUrl: previewUrl,
         fallbackSvg: createDriveSvgPlaceholder(file.name, hasGps),
-        driveLink: file.webViewLink
+        driveLink: file.webViewLink,
+        isVideo: isVideo
       };
     }));
 
