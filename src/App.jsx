@@ -14,7 +14,14 @@ import { getAccessToken, loginGoogle, logoutGoogle, getUserProfile, getStoredFol
 import './styles/main.css';
 
 export default function App() {
-  const [photos, setPhotos] = useState([]);
+  const [photos, setPhotos] = useState(() => {
+    try {
+      const cached = localStorage.getItem('cached_photos');
+      return cached ? JSON.parse(cached) : [];
+    } catch (e) {
+      return [];
+    }
+  });
   const [selectedPhoto, setSelectedPhoto] = useState(null);
   const [detailPhoto, setDetailPhoto] = useState(null);
   const [activeTab, setActiveTab] = useState('split'); // 'split', 'map', 'gallery'
@@ -30,6 +37,12 @@ export default function App() {
   const [userProfile, setUserProfile] = useState(getUserProfile());
   const [targetDriveFolder, setTargetDriveFolder] = useState(getStoredFolder());
   const [isSyncing, setIsSyncing] = useState(false);
+  const [toastMessage, setToastMessage] = useState(null);
+
+  const showToast = (msg) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 4000);
+  };
 
   const handleSyncFromDrive = async (folderId = targetDriveFolder?.id) => {
     if (!folderId || folderId === 'root') return;
@@ -37,6 +50,12 @@ export default function App() {
     try {
       const drivePhotos = await fetchFolderPhotos(folderId);
       setPhotos(drivePhotos);
+      
+      // Cache photos for offline/reload persistence
+      try {
+        localStorage.setItem('cached_photos', JSON.stringify(drivePhotos));
+      } catch (e) {}
+
       if (drivePhotos.length > 0) {
         const firstGps = drivePhotos.find(p => p.hasGps);
         if (firstGps) setSelectedPhoto(firstGps);
@@ -47,6 +66,32 @@ export default function App() {
       setIsSyncing(false);
     }
   };
+
+  // Handle shared collection links (?folderId=...&folderName=...)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const sharedFolderId = params.get('folderId');
+    const sharedFolderName = params.get('folderName');
+
+    if (sharedFolderId && sharedFolderName) {
+      const decodedName = decodeURIComponent(sharedFolderName);
+      const sharedFolder = { id: sharedFolderId, name: decodedName };
+      
+      setTargetDriveFolder(sharedFolder);
+      setStoredFolder(sharedFolder);
+      showToast(`📁 Kết nối bộ sưu tập chia sẻ: "${decodedName}"`);
+
+      // Clean query parameters from address bar for clean view
+      const newUrl = window.location.protocol + "//" + window.location.host + window.location.pathname;
+      window.history.pushState({ path: newUrl }, '', newUrl);
+
+      if (isLoggedIn) {
+        handleSyncFromDrive(sharedFolderId);
+      } else {
+        setIsLoginGateOpen(true);
+      }
+    }
+  }, [isLoggedIn]);
 
   useEffect(() => {
     const hasToken = !!getAccessToken();
@@ -242,6 +287,30 @@ export default function App() {
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
       />
+
+      {toastMessage && (
+        <div style={{
+          position: 'fixed',
+          top: '24px',
+          right: '24px',
+          background: 'rgba(16, 185, 129, 0.95)',
+          color: 'white',
+          padding: '14px 28px',
+          borderRadius: '12px',
+          boxShadow: '0 10px 25px rgba(0,0,0,0.4)',
+          zIndex: 9999,
+          fontWeight: 'bold',
+          backdropFilter: 'blur(8px)',
+          border: '1px solid rgba(255,255,255,0.15)',
+          fontSize: '0.88rem',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px',
+          transition: 'all 0.3s ease'
+        }}>
+          {toastMessage}
+        </div>
+      )}
     </div>
   );
 }

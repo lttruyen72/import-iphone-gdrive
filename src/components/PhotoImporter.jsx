@@ -77,14 +77,27 @@ export default function PhotoImporter({
             </button>
           </div>
           {isLoggedIn && selectedDriveFolder && selectedDriveFolder.id !== 'root' && (
-            <button
-              className="btn btn-success"
-              style={{ width: '100%', padding: '6px', fontSize: '0.78rem', justifyContent: 'center', display: 'flex', gap: '6px', opacity: isSyncing ? 0.7 : 1 }}
-              onClick={onSyncFromDrive}
-              disabled={isSyncing}
-            >
-              <span>{isSyncing ? '⏳' : '🔄'}</span> {isSyncing ? 'Đang đồng bộ ảnh...' : 'Đồng Bộ Ảnh từ Drive về Bản Đồ'}
-            </button>
+            <>
+              <button
+                className="btn btn-success"
+                style={{ width: '100%', padding: '6px', fontSize: '0.78rem', justifyContent: 'center', display: 'flex', gap: '6px', opacity: isSyncing ? 0.7 : 1 }}
+                onClick={onSyncFromDrive}
+                disabled={isSyncing}
+              >
+                <span>{isSyncing ? '⏳' : '🔄'}</span> {isSyncing ? 'Đang đồng bộ ảnh...' : 'Đồng Bộ Ảnh từ Drive về Bản Đồ'}
+              </button>
+              <button
+                className="btn btn-secondary"
+                style={{ width: '100%', padding: '6px', fontSize: '0.78rem', justifyContent: 'center', display: 'flex', gap: '6px', marginTop: '4px' }}
+                onClick={() => {
+                  const shareUrl = `${window.location.origin}${window.location.pathname}?folderId=${selectedDriveFolder.id}&folderName=${encodeURIComponent(selectedDriveFolder.name)}`;
+                  navigator.clipboard.writeText(shareUrl);
+                  alert(`Đã sao chép liên kết chia sẻ bộ sưu tập "${selectedDriveFolder.name}" vào Clipboard!\nBạn có thể gửi liên kết này cho người khác cùng xem.`);
+                }}
+              >
+                <span>🔗</span> Chia sẻ bộ sưu tập này
+              </button>
+            </>
           )}
         </div>
         {/* Hidden inputs */}
